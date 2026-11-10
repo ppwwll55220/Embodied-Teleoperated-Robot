@@ -1,0 +1,9 @@
+# ESP-IDF 构建产物
+esp32/build/
+esp32/sdkconfig.old
+esp32/managed_components/
+out/
+
+# Python 缓存
+__pycache__/
+*.pyc
