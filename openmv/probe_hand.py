@@ -17,17 +17,22 @@ sensor.skip_frames(time=1500)
 sensor.set_auto_gain(False)
 sensor.set_auto_whitebal(False)
 
-clock = time.clock()
+last_ms = time.ticks_ms()
 
 while True:
-    clock.tick()
     img = sensor.snapshot()
+
+    now = time.ticks_ms()
+    dt = time.ticks_diff(now, last_ms)
+    last_ms = now
+    fps = 1000.0 / dt if dt > 0 else 0.0
 
     hand = find_hand(img)
     if hand:
-        img.draw_rectangle(hand.rect(), color=(0, 255, 0), thickness=2)
-        img.draw_cross(hand.cx(), hand.cy(), color=(0, 255, 0), size=8)
+        x, y, w, h, area, density = hand
+        img.draw_rectangle((x, y, w, h), color=(0, 255, 0), thickness=2)
+        img.draw_cross((x + w // 2, y + h // 2), color=(0, 255, 0), size=8)
         print("hand area=%d density=%.2f aspect=%.2f fps=%.1f" % (
-            hand.pixels(), hand.density(), hand.w() / hand.h(), clock.fps()))
+            area, density, w / h, fps))
     else:
-        print("no-hand fps=%.1f" % clock.fps())
+        print("no-hand fps=%.1f" % fps)

@@ -19,16 +19,17 @@ MAX_ASPECT = 2.2     # 宽高比上限
 ROI = (20, 20, 280, 200)
 
 
-def _pick_largest(blobs):
-    best = blobs[0]
-    for b in blobs:
-        if b.pixels() > best.pixels():
-            best = b
-    return best
+def _val(obj, name):
+    """兼容固件差异：blob.w / blob.pixels / blob.rect 可能是属性，也可能是方法"""
+    v = getattr(obj, name)
+    try:
+        return v()
+    except TypeError:
+        return v
 
 
 def find_hand(img, thresholds=None, roi=ROI):
-    """返回最大的手部色块；找不到返回 None"""
+    """返回 (x, y, w, h, area, density)；找不到返回 None"""
     blobs = img.find_blobs(
         thresholds if thresholds else SKIN_THRESHOLDS,
         pixels_threshold=MIN_PIXELS,
@@ -40,16 +41,27 @@ def find_hand(img, thresholds=None, roi=ROI):
     if not blobs:
         return None
 
-    best = _pick_largest(blobs)
-    if best.pixels() > MAX_PIXELS:
-        return None
-    if best.h() == 0:
-        return None
-    if best.density() < MIN_DENSITY:
+    best = blobs[0]
+    best_area = _val(best, "pixels")
+    for b in blobs:
+        area = _val(b, "pixels")
+        if area > best_area:
+            best = b
+            best_area = area
+
+    if best_area > MAX_PIXELS:
         return None
 
-    aspect = best.w() / best.h()
+    x, y, w, h = _val(best, "rect")
+    if h == 0:
+        return None
+
+    density = _val(best, "density")
+    if density < MIN_DENSITY:
+        return None
+
+    aspect = w / h
     if aspect < MIN_ASPECT or aspect > MAX_ASPECT:
         return None
 
-    return best
+    return (x, y, w, h, best_area, density)
