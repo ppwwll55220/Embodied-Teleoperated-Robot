@@ -1,9 +1,32 @@
-# ESP-IDF 构建产物
-esp32/build/
+# ---------- 通用 ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# ---------- ESP-IDF 构建产物 ----------
+build/
+out/
 esp32/sdkconfig.old
 esp32/managed_components/
-out/
+compile_commands.json
+.cache/
 
-# Python 缓存
+# ---------- Python ----------
 __pycache__/
-*.pyc
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ---------- 编辑器 / IDE ----------
+.idea/
+*.swp
+
+# ---------- 数据与录制素材（按需取消注释） ----------
+# dataset/

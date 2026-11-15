@@ -1,26 +1,21 @@
-# 手势识别：手部区域检测（第 1 步）
-#
-# 只负责在画面里找出手，不做指头计数。
-# 对外暴露纯函数，不包含死循环，便于在 IDE 里单独验证。
+# gesture.py - 优化版：切断指缝粘连 + 抑制人脸误检
 
-# 肤色 LAB 阈值。复杂背景下这是唯一需要现场调的量：
-# OpenMV IDE -> 工具 -> 机器视觉 -> 阈值编辑器，框选手掌后取范围。
+# 调高 L_min (28 -> 36) 以滤除指缝阴影和暗部背景，防止多指粘连成一个 blob
 SKIN_THRESHOLDS = [
-    (28, 78, 8, 45, 5, 45),
+    (36, 82, 10, 42, 8, 42),
 ]
 
-MIN_PIXELS = 2500    # 小于此面积视为噪点
-MAX_PIXELS = 90000   # 大于此面积视为背景（墙面、桌面）
-MIN_DENSITY = 0.45   # 区域填充率，手指张开时会下降
-MIN_ASPECT = 0.35    # 宽高比下限
-MAX_ASPECT = 2.2     # 宽高比上限
+MIN_PIXELS = 3000    # 稍微提高下限，过滤背景零碎反光
+MAX_PIXELS = 65000   # 降低上限：防止手与脸合并后的超大框通过
+MIN_DENSITY = 0.35   # 张开五指且指缝分明时 density 会降到 0.38 左右，原先 0.45 会导致五指直接被丢弃返回 no-hand！
+MIN_ASPECT = 0.35
+MAX_ASPECT = 1.6     # 手掌竖放时宽高比通常 <= 1.4，限制上限可过滤横向大面积背景粘连
 
-# 只关注画面中部，抑制四周背景。None 表示全画面。
-ROI = (20, 20, 280, 200)
+# 将 ROI 稍微避开最左侧窗帘反光区 (x 从 20 改为 40)
+ROI = (40, 20, 240, 200)
 
 
 def _val(obj, name):
-    """兼容固件差异：blob.w / blob.pixels / blob.rect 可能是属性，也可能是方法"""
     v = getattr(obj, name)
     try:
         return v()
@@ -32,36 +27,35 @@ def find_hand(img, thresholds=None, roi=ROI):
     """返回 (x, y, w, h, area, density)；找不到返回 None"""
     blobs = img.find_blobs(
         thresholds if thresholds else SKIN_THRESHOLDS,
-        pixels_threshold=MIN_PIXELS,
-        area_threshold=MIN_PIXELS,
+        pixels_threshold=400,
+        area_threshold=400,
         merge=True,
-        margin=8,
+        margin=3,  # 原先是 8，太大会把隔开的手和脸、手和背景强行合并！改为 3
         roi=roi,
     )
     if not blobs:
         return None
 
-    best = blobs[0]
-    best_area = _val(best, "pixels")
+    # 挑选符合手部几何比例的最大连通域（而非无脑选全局最大，避免选到背景合并块）
+    best = None
+    best_area = 0
     for b in blobs:
         area = _val(b, "pixels")
-        if area > best_area:
-            best = b
-            best_area = area
+        if area < MIN_PIXELS or area > MAX_PIXELS:
+            continue
+        x, y, w, h = _val(b, "rect")
+        if h == 0:
+            continue
+        aspect = w / h
+        density = _val(b, "density")
+        if MIN_ASPECT <= aspect <= MAX_ASPECT and density >= MIN_DENSITY:
+            if area > best_area:
+                best = b
+                best_area = area
 
-    if best_area > MAX_PIXELS:
+    if best is None:
         return None
 
     x, y, w, h = _val(best, "rect")
-    if h == 0:
-        return None
-
     density = _val(best, "density")
-    if density < MIN_DENSITY:
-        return None
-
-    aspect = w / h
-    if aspect < MIN_ASPECT or aspect > MAX_ASPECT:
-        return None
-
     return (x, y, w, h, best_area, density)
