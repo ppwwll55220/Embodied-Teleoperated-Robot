@@ -1,0 +1,55 @@
+# Python & Virtual Environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+dist/
+build/
+
+# STM32 / Keil MDK-ARM Build Artifacts (keep .uvprojx, .ioc, startup_*.s)
+Robot/MDK-ARM/Robot/
+Robot/MDK-ARM/DebugConfig/
+Robot/MDK-ARM/RTE/
+*.o
+*.d
+*.crf
+*.axf
+*.bin
+*.hex
+*.htm
+*.lnp
+*.map
+*.lst
+*.dep
+*.iex
+*.__i
+*.bak
+*.uvguix.*
+*.uvoptx
+*.scvd
+JLinkLog.txt
+
+# ESP-IDF (ESP32-S3) Build Artifacts
+esp32/build/
+esp32/managed_components/
+esp32/sdkconfig.old
+esp32/.clangd
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+
+# Logs & Temporary Data
+*.log
+*.tmp
